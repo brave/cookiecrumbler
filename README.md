@@ -82,6 +82,9 @@ const result = await checkPage({
   adblockLists: {                    // enable/disable filter lists by component id
     'cdbbhgbmjhfnhnmgeddbliobbofkgdhe': false,
   },
+  additionalFilterRules: [           // extra filter rules to apply (see Custom filter rules section)
+    'example.com##.cookie-banner',
+  ],
   screenshot: true,                  // return images of detected notices or full page (see Screenshots section)
   markup: true,                      // return markup of detected notices
 });
@@ -102,6 +105,12 @@ The `screenshot` parameter can be set to `true`, `false`, `always`, `fullPage`, 
 🎯 - Screenshot of detected element  
 📄 - Screenshot of full page  
 ❌ - No screenshot  
+
+## Custom filter rules
+
+The `additionalFilterRules` parameter adds filter rules to Brave's custom filters for a single check, which makes it possible to test whether a rule hides a cookie notice before it is added to a filter list. Any syntax supported by Brave's custom filters can be used, such as cosmetic rules (`example.com##.cookie-banner`) and network rules (`||consent.example.com^`). The HTTP API accepts up to 1000 rules per check.
+
+In the web UI, enter the rules in the *Custom filter rules* box, one per line. Blank lines are ignored. Each report card lists the rules that were applied, so checks with and without them can be compared.
 
 ## Testing
 

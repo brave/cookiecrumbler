@@ -71,13 +71,31 @@ const nonParentElements = elements => {
 }
 
 /**
+ * Returns the host a link points to, or undefined if its href cannot be parsed as a URL.
+ * The `href` attribute is resolved directly because `a.href` is not always a URL string:
+ * SVG `<a>` elements return an `SVGAnimatedString`, and HTML anchors return the raw
+ * attribute value when it is not a valid URL (e.g. `href="http://"`).
+ */
+const linkHost = a => {
+  try {
+    return new URL(a.getAttribute('href'), a.baseURI).host
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Returns false for elements that contain *both*:
  *  - more than 10 first-party links, and
  *  - more first-party links than third-party links
+ *
+ * Links with an unparseable href lead nowhere, so they are not counted.
  */
 const hasManyFirstPartyLinks = async (getETLDP1, thisDomain, e) => {
-  const linkPartiness = await Promise.all(Array.from(e.querySelectorAll('a[href]')).map(async a => {
-    const linkETLDP1 = await getETLDP1(new URL(a.href).host)
+  const linkHosts = Array.from(e.querySelectorAll('a[href]'), linkHost)
+    .filter(host => host !== undefined)
+  const linkPartiness = await Promise.all(linkHosts.map(async host => {
+    const linkETLDP1 = await getETLDP1(host)
     return thisDomain === linkETLDP1
   }))
   const linkPartinessCount = linkPartiness.reduce((acc, v) => {

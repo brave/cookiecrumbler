@@ -1,11 +1,13 @@
 // S3 storage for recorded WprGo archives: the opt-in destination for record
 // captures (wpr.archive: 's3' | 's3+inline'), with archive keys derived from
 // the capture's URL and filter-list class so the bucket layout answers
-// ListObjectsV2 prefix queries directly (per domain, per class, per date).
-// Storage is auxiliary to the check itself: every failure here is reported,
-// never fatal for the captured archive.
+// ListObjectsV2 prefix queries directly (per domain, per class, per URL, per
+// date). The capture URL also rides along as object metadata, so a
+// HeadObject identifies an archive a listing can only group. Storage is
+// auxiliary to the check itself: every failure here is reported, never
+// fatal for the captured archive.
 
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 
 import { suffixInfoForHostname } from './suffixInfo.mjs'
@@ -28,6 +30,8 @@ export const wprS3Enabled = () => {
 export const wprS3Bucket = () => {
   return process.env.WPR_ARCHIVES_BUCKET
 }
+
+const CAPTURE_CLASSES = ['full', 'default', 'custom']
 
 let clientPromise
 
@@ -60,9 +64,31 @@ const getClient = () => {
 }
 
 /**
+ * Canonical capture URL for grouping and metadata: the parsed href minus its
+ * fragment. The fragment never reaches the network, so it cannot affect the
+ * recorded exchanges; dropping it keeps captures of <url> and <url>#section
+ * in one group. WHATWG parsing canonicalizes spellings (case, default ports,
+ * percent-encoding) and strips tab/newline control characters, so equal
+ * navigations hash and store identically. Path and query are kept: they
+ * select different recorded exchanges, so the full request URL (authority
+ * including port and userinfo, path, query) is the capture identity.
+ *
+ * Throws WprS3Error for unparseable URLs.
+ */
+export const captureUrlFor = (url) => {
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new WprS3Error(`invalid URL: ${url}`)
+  }
+  return parsed.href.split('#')[0]
+}
+
+/**
  * Derives the archive object key for one capture:
  *
- *   <class>/<domain-part>/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMSSZ>-<rand8>.wpr
+ *   <class>/<domain-part>/<url-hash>/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMSSZ>-<rand8>.wpr
  *
  * The domain part reverses the hostname's labels (deepest label last), with
  * the matched public suffix collapsed into one dotted component for official
@@ -72,16 +98,28 @@ const getClient = () => {
  * only labels actually present in the hostname appear, none are invented
  * (www.example.com files under com/example/www, example.com under
  * com/example). The zero-padded UTC date partitions keep
- * lexicographic key order chronological. Caveat: subdomain labels are not
- * escaped, so a numeric subdomain can look like a date folder
- * ("18.11.2026.mobile.example.net" lands under ".../mobile/2026/11/18/");
- * parse keys from the end (class, domain, date, filename) to stay unambiguous.
+ * lexicographic key order chronological.
+ *
+ * The url-hash part groups captures of the same URL: 32 hex chars (16 bytes)
+ * of sha256 over the canonical capture URL (captureUrlFor). It turns "all
+ * captures of this exact URL" into a pure prefix listing
+ * (<class>/<domain>/<hash>/) and separates captures of different paths or
+ * queries on one domain even within the same second — the filename stamp is
+ * truncated to seconds, so without the hash only the random suffix would
+ * distinguish them. Hash collisions are benign: keys stay unique via the
+ * random suffix, a collision just files two URLs' captures together.
+ *
+ * Caveat: subdomain labels are not escaped, so a numeric subdomain can look
+ * like a date folder ("18.11.2026.mobile.example.net" lands under
+ * ".../mobile/2026/11/18/"). Parse keys from the end to stay unambiguous:
+ * filename, date (3 segments), url-hash (a fixed 32-char hex segment),
+ * domain, class.
  *
  * Throws WprS3Error for hostnames the public suffix list does not recognize
  * (IP addresses, "localhost", unlisted TLDs): nothing is archived for them.
  */
 export const buildArchiveKey = async ({ captureClass, url, recordedAt }) => {
-  if (!['full', 'default', 'custom'].includes(captureClass)) {
+  if (!CAPTURE_CLASSES.includes(captureClass)) {
     throw new WprS3Error(`unknown capture class: ${captureClass}`)
   }
 
@@ -118,9 +156,11 @@ export const buildArchiveKey = async ({ captureClass, url, recordedAt }) => {
   }
   const pad = (value) => String(value).padStart(2, '0')
   const stamp = recorded.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+  const urlHash = createHash('sha256').update(captureUrlFor(url), 'utf8').digest('hex').slice(0, 32)
   const key = [
     captureClass,
     parts.join('/'),
+    urlHash,
     String(recorded.getUTCFullYear()),
     pad(recorded.getUTCMonth() + 1),
     pad(recorded.getUTCDate()),
@@ -138,10 +178,40 @@ export const buildArchiveKey = async ({ captureClass, url, recordedAt }) => {
 }
 
 /**
- * Uploads one archive (gzipped WprGo JSON) under the given key. The bucket
- * must exist beforehand; a missing bucket surfaces as a rejected upload.
+ * User metadata for one archive object: the canonical capture URL
+ * (captureUrlFor form, so sha256 of the value equals the key's url-hash
+ * segment) under 'original-url', letting a HeadObject answer what the
+ * listing cannot: which URL the archive is for.
+ *
+ * The value travels as an x-amz-meta-* header, so it must be header-safe:
+ * WHATWG parsing already strips tab/CR/LF and percent-encodes every other
+ * non-printable or non-ASCII character, making the href printable ASCII —
+ * the explicit control-character strip below is defense in depth for future
+ * value changes, not something parsed URLs can trip. AWS caps user metadata
+ * at 2 KB total: an oversized capture URL fails the (auxiliary, reported)
+ * upload rather than storing a truncated value that would no longer hash to
+ * the key's url-hash segment.
  */
-export const uploadWprArchive = async (body, key) => {
+export const archiveObjectMetadata = ({ captureClass, url }) => {
+  if (!CAPTURE_CLASSES.includes(captureClass)) {
+    throw new WprS3Error(`unknown capture class: ${captureClass}`)
+  }
+  // Strips C0 control characters and DEL: header values must not carry them
+  const headerSafe = (value) => [...value].filter(ch => {
+    const code = ch.codePointAt(0)
+    return code > 0x1f && code !== 0x7f
+  }).join('')
+  return {
+    'original-url': headerSafe(captureUrlFor(url))
+  }
+}
+
+/**
+ * Uploads one archive (gzipped WprGo JSON) under the given key, carrying
+ * optional user metadata (archiveObjectMetadata). The bucket must exist
+ * beforehand; a missing bucket surfaces as a rejected upload.
+ */
+export const uploadWprArchive = async (body, key, metadata) => {
   const bucket = process.env.WPR_ARCHIVES_BUCKET
   if (!bucket) {
     throw new WprS3Error('WPR_ARCHIVES_BUCKET is not configured')
@@ -151,6 +221,7 @@ export const uploadWprArchive = async (body, key) => {
     Bucket: bucket,
     Key: key,
     Body: body,
-    ContentType: 'application/gzip'
+    ContentType: 'application/gzip',
+    ...(metadata !== undefined ? { Metadata: metadata } : {})
   }))
 }

@@ -1,20 +1,22 @@
-// Unit tests for the WprGo archive S3 storage: key derivation, capture
-// classification and request validation helpers. The PSL is fetched from the
-// same source prepareProfile uses when it is not on disk yet (CI fetches it
-// through test.mjs's prepareProfile hook), so the PSL-dependent tests run
-// wherever the list is reachable; without network they skip. The ministack
-// integration test only runs when the S3 env vars point at a live endpoint.
+// Unit tests for the WprGo archive S3 storage: key derivation, object
+// metadata, capture classification and request validation helpers. The PSL
+// is fetched from the same source prepareProfile uses when it is not on disk
+// yet (CI fetches it through test.mjs's prepareProfile hook), so the
+// PSL-dependent tests run wherever the list is reachable; without network
+// they skip. The ministack integration test only runs when the S3 env vars
+// point at a live endpoint.
 
 import { existsSync } from 'fs'
 import fs from 'fs/promises'
 import path from 'path'
+import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
 
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 
 import { suffixInfoForHostname } from '../src/suffixInfo.mjs'
 import { classifyCapture } from '../src/setupUtil.mjs'
-import { ARCHIVE_OPTIONS, WprS3Error, archiveModeWantsS3, buildArchiveKey, createS3Client, uploadWprArchive, wprS3Enabled } from '../src/wprS3.mjs'
+import { ARCHIVE_OPTIONS, WprS3Error, archiveModeWantsS3, archiveObjectMetadata, buildArchiveKey, createS3Client, uploadWprArchive, wprS3Enabled } from '../src/wprS3.mjs'
 
 const pslPath = path.join(import.meta.dirname, '..', 'public_suffix_list.dat')
 
@@ -42,14 +44,16 @@ if (!pslAvailable) {
 // 2026-11-18T04:11:22.123Z
 const RECORDED_AT = Date.UTC(2026, 10, 18, 4, 11, 22, 123)
 
-// Key layout: <class>/<domain components...>/<YYYY>/<MM>/<DD>/<filename>;
-// the domain part itself contains slashes, so segments are parsed from the end
+// Key layout: <class>/<domain components...>/<url-hash>/<YYYY>/<MM>/<DD>/<filename>;
+// the domain part itself contains slashes, so segments are parsed from the
+// end: filename, date, url-hash, then the domain, then the class
 const parseKey = (key) => {
   const segments = key.split('/')
   const filename = segments.pop()
   const date = segments.splice(-3)
+  const urlHash = segments.pop()
   const captureClass = segments.shift()
-  return { captureClass, domainPart: segments.join('/'), date, filename }
+  return { captureClass, domainPart: segments.join('/'), urlHash, date, filename }
 }
 
 const assertKey = (t, url, expectedDomainPart, { captureClass = 'full', recordedAt = RECORDED_AT } = {}) => {
@@ -57,6 +61,7 @@ const assertKey = (t, url, expectedDomainPart, { captureClass = 'full', recorded
     const parsed = parseKey(key)
     t.assert.strictEqual(parsed.captureClass, captureClass)
     t.assert.strictEqual(parsed.domainPart, expectedDomainPart)
+    t.assert.match(parsed.urlHash, /^[0-9a-f]{32}$/)
     t.assert.deepStrictEqual(parsed.date, ['2026', '11', '18'])
     t.assert.match(parsed.filename, /^20261118T041122Z-[0-9a-f]{8}\.wpr$/)
     return key
@@ -130,6 +135,28 @@ describe('buildArchiveKey', { skip: !pslAvailable }, () => {
     for (const [url, expected] of cases) {
       await assertKey(t, url, expected)
     }
+  })
+
+  it('derives a stable URL hash that groups captures per URL', async (t) => {
+    const hashOf = async (url, captureClass = 'full') =>
+      parseKey(await buildArchiveKey({ captureClass, url, recordedAt: RECORDED_AT })).urlHash
+
+    // Canonical: fragment ignored, spelling- and default-port-insensitive
+    t.assert.strictEqual(await hashOf('https://example.com/'), await hashOf('https://example.com/#section'))
+    t.assert.strictEqual(await hashOf('https://example.com/'), await hashOf('https://EXAMPLE.com:443/'))
+    // Path and query are part of the capture identity
+    t.assert.notStrictEqual(await hashOf('https://example.com/'), await hashOf('https://example.com/page'))
+    t.assert.notStrictEqual(await hashOf('https://example.com/?a=1'), await hashOf('https://example.com/?a=2'))
+    // The hash groups across capture classes: same URL, same hash
+    t.assert.strictEqual(await hashOf('https://example.com/'), await hashOf('https://example.com/', 'default'))
+  })
+
+  it('mirrors sha256 of the metadata original-url in the key hash segment', async (t) => {
+    const url = 'https://example.com/a?b=c#frag'
+    const metadata = archiveObjectMetadata({ captureClass: 'full', url })
+    const key = await buildArchiveKey({ captureClass: 'full', url, recordedAt: RECORDED_AT })
+    const expected = createHash('sha256').update(metadata['original-url'], 'utf8').digest('hex').slice(0, 32)
+    t.assert.strictEqual(parseKey(key).urlHash, expected)
   })
 
   it('refuses hostnames without a public suffix list domain', async (t) => {
@@ -275,17 +302,48 @@ describe('wpr.archive option helpers', () => {
   })
 })
 
+describe('archiveObjectMetadata', () => {
+  it('stores the fragment-less canonical URL', (t) => {
+    const metadata = archiveObjectMetadata({ captureClass: 'full', url: 'https://EXAMPLE.com:443/a?b=c#frag' })
+    t.assert.strictEqual(metadata['original-url'], 'https://example.com/a?b=c')
+  })
+
+  it('keeps header-hostile URLs printable ASCII', (t) => {
+    for (const url of [
+      'https://example.com/\u0000\u001fx',
+      'https://example.com/a\rb\nc',
+      'https://example.com/a\tb',
+      'https://ex\u00e4mple.com/\u20ac',
+      'https://example.com/a b"c<d>e'
+    ]) {
+      const value = archiveObjectMetadata({ captureClass: 'full', url })['original-url']
+      t.assert.match(value, /^[\u0020-\u007e]*$/, url)
+    }
+  })
+
+  it('rejects unknown capture classes', (t) => {
+    t.assert.throws(() => archiveObjectMetadata({ captureClass: 'nope', url: 'https://example.com/' }), WprS3Error)
+  })
+
+  it('rejects invalid URLs', (t) => {
+    t.assert.throws(() => archiveObjectMetadata({ captureClass: 'full', url: '::' }), WprS3Error)
+  })
+})
+
 describe('ministack integration', { skip: !pslAvailable || !wprS3Enabled() || !process.env.S3_ENDPOINT_URL }, () => {
   it('round-trips an upload through ListObjectsV2-visible storage', async (t) => {
-    const key = await buildArchiveKey({ captureClass: 'full', url: 'https://example.com/', recordedAt: RECORDED_AT })
+    const url = 'https://example.com/'
+    const key = await buildArchiveKey({ captureClass: 'full', url, recordedAt: RECORDED_AT })
+    const metadata = archiveObjectMetadata({ captureClass: 'full', url })
     const body = Buffer.from('1f8b0800000000000000', 'hex')
-    await uploadWprArchive(body, key)
+    await uploadWprArchive(body, key, metadata)
 
     // Same env handling as the upload path (createS3Client), fresh instance
     const client = createS3Client()
     try {
       const head = await client.send(new HeadObjectCommand({ Bucket: process.env.WPR_ARCHIVES_BUCKET, Key: key }))
       t.assert.strictEqual(head.ContentLength, body.length)
+      t.assert.strictEqual(head.Metadata?.['original-url'], metadata['original-url'])
       const got = await client.send(new GetObjectCommand({ Bucket: process.env.WPR_ARCHIVES_BUCKET, Key: key }))
       t.assert.strictEqual(Buffer.compare(Buffer.from(await got.Body.transformToByteArray()), body), 0)
     } finally {

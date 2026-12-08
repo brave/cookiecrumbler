@@ -22,7 +22,7 @@ import userAgentOverride from './plugins/user-agent-override.mjs'
 import { puppeteerConfigForArgs } from './puppeteer.mjs'
 import { templateProfilePathForArgs, toggleAdblocklists, classifyCapture, getOptionalDefaultComponentIds, proxyUrlWithAuth, fixupBundleStackTrace, getBundlePaths } from './setupUtil.mjs'
 import { pslGetDomain } from './suffixInfo.mjs'
-import { buildArchiveKey, uploadWprArchive, archiveModeWantsS3, wprS3Bucket } from './wprS3.mjs'
+import { buildArchiveKey, archiveObjectMetadata, uploadWprArchive, archiveModeWantsS3, wprS3Bucket } from './wprS3.mjs'
 import { generateRandomToken } from './util.mjs'
 
 import { cookieNoticeClassifier, browserNoticeClassifier } from './text-classification.mjs'
@@ -522,7 +522,8 @@ export const checkPage = async (args) => {
           if (archiveModeWantsS3(archiveMode)) {
             try {
               const key = await buildArchiveKey({ captureClass, url, recordedAt: wprSession.recordedAt })
-              await uploadWprArchive(Buffer.from(archiveData, 'base64'), key)
+              const metadata = archiveObjectMetadata({ captureClass, url })
+              await uploadWprArchive(Buffer.from(archiveData, 'base64'), key, metadata)
               report.wprS3Key = key
               report.wprS3Bucket = wprS3Bucket()
               console.log(`Stored WprGo archive in S3: s3://${wprS3Bucket()}/${key}`)

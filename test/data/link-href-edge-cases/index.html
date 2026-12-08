@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link href edge cases</title>
+<style>
+body { font-family: sans-serif; margin: 0; }
+main { padding: 2em; }
+#cookie-consent { position: fixed; bottom: 0; left: 0; right: 0; padding: 1em 2em; background: #222; color: #fff; }
+#cookie-consent a { color: #9cf; }
+#cookie-consent svg { vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+<h1>Example store</h1>
+<p>Take a look at our latest products.</p>
+</main>
+<!--
+  The cookie policy link keeps an unfilled placeholder href, which does not parse as a URL,
+  and the partner list link is an SVG <a> element, whose href property is an SVGAnimatedString
+-->
+<div id="cookie-consent">
+<p>We use cookies to personalise content and to analyse our traffic. You can accept all cookies or reject the non-essential ones. Read our <a href="http://">cookie policy</a> or our <a href="https://example.com/privacy">privacy notice</a>.</p>
+<svg width="120" height="20"><a href="https://example.com/partners"><text x="0" y="15" fill="#9cf">Our partners</text></a></svg>
+<button type="button">Accept all</button>
+<button type="button">Reject all</button>
+</div>
+</body>
+</html>

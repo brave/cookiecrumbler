@@ -1,9 +1,5 @@
 allowBuilds:
   esbuild: true
-auditConfig:
-  ignoreGhsas:
-    - GHSA-gcqx-w48m-w2h4
-    - GHSA-fc5q-39xc-vjpf
 minimumReleaseAge: 4320
 overrides:
   glob@<=14.0.5: ^14.0.6

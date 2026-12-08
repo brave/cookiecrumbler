@@ -4,7 +4,7 @@ auditConfig:
   ignoreGhsas:
     - GHSA-gcqx-w48m-w2h4
     - GHSA-fc5q-39xc-vjpf
-minimumReleaseAge: 7200
+minimumReleaseAge: 4320
 overrides:
   brace-expansion@<1.1.21: ^5.0.0
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12

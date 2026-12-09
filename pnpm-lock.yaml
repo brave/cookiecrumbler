@@ -217,8 +217,8 @@ importers:
         specifier: git+https://github.com/brave/netlog2wpr.git#main
         version: https://codeload.github.com/brave/netlog2wpr/tar.gz/6f338634a77813d5659a1cf39bd8e021d8aa6c22
       openai:
-        specifier: ^6.0.0
-        version: 6.49.0(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.0.0
+        version: 7.71.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7)
       proxy-chain:
         specifier: ^3.0.0
         version: 3.0.3
@@ -1705,13 +1705,16 @@ packages:
     resolution: {integrity: sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ==}
     engines: {node: '>= 0.8'}
 
-  openai@6.49.0:
-    resolution: {integrity: sha512-aYCc0C6L864eR6WSYIwQGyXriw/nIyZx0ObvhzOEVuk0zoBDpynjSbrionWI7q65B5H8jJX0DXR9snEzM6bfPg==}
+  openai@7.71.0:
+    resolution: {integrity: sha512-kvKhj1q0VhpW+hL4ABELLvOrneaWuBQ16gtj+BvjMwz7vSWneZIwoR1Dhah/eEM7wtt9UuoiD6+BoV3tJbG8CA==}
+    engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
       '@smithy/hash-node': '>=4.3.0 <5'
       '@smithy/signature-v4': '>=5.4.0 <6'
-      ws: ^8.18.0
+      google-auth-library: '>=9.15.1 <12'
+      undici: '>=5 <9'
+      ws: ^8.21.0
       zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
@@ -1719,6 +1722,10 @@ packages:
       '@smithy/hash-node':
         optional: true
       '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
         optional: true
       ws:
         optional: true
@@ -3439,8 +3446,9 @@ snapshots:
     dependencies:
       ee-first: 1.1.1
 
-  openai@6.49.0(ws@8.23.1)(zod@4.6.7):
+  openai@7.71.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
+      undici: 6.29.1
       ws: 8.23.1
       zod: 4.6.7
 

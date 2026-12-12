@@ -266,8 +266,8 @@ importers:
         specifier: 10.16.0
         version: 10.16.0
       neostandard:
-        specifier: 0.14.1
-        version: 0.14.1(eslint@10.16.0)(typescript@6.0.3)
+        specifier: 0.14.2
+        version: 0.14.2(eslint@10.16.0)(typescript@6.0.3)
       node:
         specifier: runtime:24.24.0
         version: runtime:24.24.0
@@ -1553,8 +1553,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  neostandard@0.14.1:
-    resolution: {integrity: sha512-cEGi7ADMWJRTcdsZeDXCyA1ZeJLQPBq6HP9z9CE1ysu+CJOKYt59ADG0BT6ETonuF6xNXZbMiNc8S8prYys4aQ==}
+  neostandard@0.14.2:
+    resolution: {integrity: sha512-IU9ZOlUefcig4kG+42o5lisaqpIsjVvGgsWGUq3wBTvCi98rpBAo9jjcnOHqDFb6ZmbZsx9da15Ti4T7PfjmPw==}
     engines: {node: ^22.13.0 || >=24}
     hasBin: true
     peerDependencies:
@@ -3412,7 +3412,7 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  neostandard@0.14.1(eslint@10.16.0)(typescript@6.0.3):
+  neostandard@0.14.2(eslint@10.16.0)(typescript@6.0.3):
     dependencies:
       '@humanwhocodes/gitignore-to-minimatch': 1.0.2
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0)

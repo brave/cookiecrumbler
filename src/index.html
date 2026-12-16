@@ -244,6 +244,14 @@ details pre {
   padding: 0.5em 1em;
   margin-bottom: 0.5em;
 }
+
+#custom-filter-rules-input {
+  font-family: monospace;
+  width: 100%;
+  padding: 0.5em;
+  box-sizing: border-box;
+  resize: vertical;
+}
     </style>
   </head>
   <body>
@@ -291,7 +299,7 @@ details pre {
 
       <fieldset id="dev_menu">
         <legend>Dev menu</legend>
-        <label><input type="checkbox" id="wpr-record" name="wpr-record">Record WebPageReplay archive<span id="wpr-record-warning" class="warning-icon" hidden title="Enabled adblock lists can apply network filters that prevent some assets from being fetched. The recording will be missing those assets, which may affect regression tests.">!</span></label>
+        <label><input type="checkbox" id="wpr-record" name="wpr-record">Record WebPageReplay archive<span id="wpr-record-warning" class="warning-icon" hidden title="Enabled adblock lists and custom filter rules can apply network filters that prevent some assets from being fetched. The recording will be missing those assets, which may affect regression tests.">!</span></label>
         <br>
         <label>Replay archive:
           <input type="file" id="wpr-replay-file" name="wpr-replay-file" accept=".wprgo,application/gzip">
@@ -308,6 +316,10 @@ details pre {
         <br>
       </fieldset>
       </div>
+      <fieldset id="custom-filter-rules">
+        <legend><label for="custom-filter-rules-input">Custom filter rules:</label></legend>
+        <textarea id="custom-filter-rules-input" name="custom-filter-rules" rows="4" spellcheck="false" placeholder="One rule per line, e.g.&#10;example.com##.cookie-banner&#10;||consent.example.com^"></textarea>
+      </fieldset>
     </form>
     <div id="spinner">🍪</div>
     <div id="progress">
@@ -472,6 +484,13 @@ details pre {
       const form = document.getElementById('controls');
       const wprRecordCheckbox = document.getElementById('wpr-record');
       const wprReplayFileInput = document.getElementById('wpr-replay-file');
+      const customFilterRulesInput = document.getElementById('custom-filter-rules-input');
+
+      // One rule per line; surrounding whitespace and blank lines are dropped
+      const customFilterRules = () => customFilterRulesInput.value
+        .split('\n')
+        .map(rule => rule.trim())
+        .filter(rule => rule !== '');
 
       // Record and replay are mutually exclusive; replay makes the URL optional
       wprReplayFileInput.addEventListener('change', () => {
@@ -489,16 +508,19 @@ details pre {
         }
         updateWprRecordWarning();
       });
-      // Warn when recording while adblock lists are enabled: their network
-      // filters may prevent assets from being fetched, affecting the recording
+      // Warn when recording while adblock lists or custom filter rules are
+      // enabled: their network filters may prevent assets from being fetched,
+      // affecting the recording
       const wprRecordWarning = document.getElementById('wpr-record-warning');
       const updateWprRecordWarning = () => {
         const anyListEnabled = Array.from(
           document.querySelectorAll('#adblock-lists input[type="checkbox"]:not(#toggle-all-lists)')
         ).some(checkbox => checkbox.checked);
-        wprRecordWarning.hidden = !(wprRecordCheckbox.checked && anyListEnabled);
+        const anyFilterApplied = anyListEnabled || customFilterRules().length > 0;
+        wprRecordWarning.hidden = !(wprRecordCheckbox.checked && anyFilterApplied);
       };
       document.getElementById('adblock-lists').addEventListener('change', updateWprRecordWarning);
+      customFilterRulesInput.addEventListener('input', updateWprRecordWarning);
 
       /**
        * Reads a WprGo archive file and returns the wpr request payload,
@@ -701,7 +723,7 @@ details pre {
         return report
       }
 
-      function createReportCard(report) {
+      function createReportCard(report, { additionalFilterRules = [] } = {}) {
         const card = document.createElement('div');
         card.classList.add('report-card');
         card.setAttribute('data-report', JSON.stringify(report));
@@ -757,6 +779,19 @@ details pre {
           p.classList.add('report-location');
           p.textContent = `Location: ${report.location}`;
           card.appendChild(p);
+        }
+
+        // Shown on every card (errors included) so runs with and without
+        // custom rules can be told apart when comparing results
+        if (additionalFilterRules.length > 0) {
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = `Custom filter rules (${additionalFilterRules.length})`;
+          details.appendChild(summary);
+          const rulesPre = document.createElement('pre');
+          rulesPre.textContent = additionalFilterRules.join('\n');
+          details.appendChild(rulesPre);
+          card.appendChild(details);
         }
 
         if (report.error !== undefined) {
@@ -963,6 +998,7 @@ details pre {
         const disableFeatures = Array.from(
           document.querySelectorAll('#disable-features-list input[type="checkbox"]:checked')
         ).map(checkbox => checkbox.value);
+        const additionalFilterRules = customFilterRules();
         const requestBody = JSON.stringify({
           url,
           adblockLists: adblockLists,
@@ -973,6 +1009,7 @@ details pre {
           viewport: document.getElementById('viewport-select').value,
           userAgent: document.getElementById('user-agent-input')?.value,
           disableFeatures,
+          additionalFilterRules,
           wpr
         })
         const newCard = await fetch('/check/stream', {
@@ -1007,13 +1044,13 @@ details pre {
             progressArea.classList.add('active');
             return consumeStreamedReport(resp, url);
           })
-          .then(report => createReportCard(report, url))
+          .then(report => createReportCard(report, { additionalFilterRules }))
           .catch(error => {
             // Firefox and Safari keep the message out of error.stack; build a
             // display string that always contains it
             const stack = error?.stack;
             const display = stack?.includes(String(error)) ? stack : [String(error), stack].filter(Boolean).join('\n');
-            return createReportCard({ error: display, url, timestamp: new Date() });
+            return createReportCard({ error: display, url, timestamp: new Date() }, { additionalFilterRules });
           });
 
         if (reportList.children.length > 0) {

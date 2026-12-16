@@ -706,10 +706,15 @@ details pre {
         card.classList.add('report-card');
         card.setAttribute('data-report', JSON.stringify(report));
 
+        // report.url (the final URL after redirects) is only set once the
+        // page has been analyzed, so failed checks lack it; fall back to the
+        // URL the check started from
+        const reportUrl = report.url ?? report.originalUrl;
+
         const h2 = document.createElement('h2');
         h2.textContent = 'Report for ';
         const code = document.createElement('code');
-        code.textContent = report.url;
+        code.textContent = reportUrl;
         h2.appendChild(code);
         
         if (report.wpr) {
@@ -728,7 +733,7 @@ details pre {
           const wprLink = document.createElement('a');
           wprLink.textContent = '[wpr]';
           wprLink.href = url;
-          wprLink.download = `${new URL(report.url).hostname}_${dateStr}_${timeStr}.wprgo`;
+          wprLink.download = `${new URL(reportUrl).hostname}_${dateStr}_${timeStr}.wprgo`;
           const wprSpan = document.createElement('span');
           wprSpan.appendChild(wprLink);
           wprSpan.classList.add('wpr-link');
@@ -737,7 +742,9 @@ details pre {
 
         card.appendChild(h2);
 
-        if (report.url !== report.originalUrl) {
+        // Failed checks lack report.url and client-side error reports lack
+        // report.originalUrl; only two known, differing URLs are a redirect
+        if (report.url !== undefined && report.originalUrl !== undefined && report.url !== report.originalUrl) {
           const h3 = document.createElement('h3');
           h3.textContent = 'redirected from ';
           const code = document.createElement('code');
@@ -990,7 +997,9 @@ details pre {
               // paying a second upload
               const text = await resp.text();
               try {
-                return JSON.parse(text);
+                // request errors (e.g. a 400 for an invalid body) carry only
+                // the error, so stamp the URL and time the card displays
+                return { url, timestamp: Date.now(), ...JSON.parse(text) };
               } catch {
                 // an error report instead of a thrown Error: Firefox and
                 // Safari exclude the message from error.stack, so a thrown

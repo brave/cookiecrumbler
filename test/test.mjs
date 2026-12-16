@@ -115,6 +115,7 @@ const testCases = [
   ['gostateparks.hawaii.gov', ['JBYwuwip4exVrQIqPUVGz+FWrjnVqwLj8vqq8TXAGs0=', 1], false, false, false],
   ['jamieoliver.com', undefined, false, false, false],
   ['jetsmart.com', undefined, false, false, false],
+  ['link-href-edge-cases', ['Ct0oMtp1UB+A7gzh1Ya8ebvOXltQAPX6OjeJ0B7NsBg=', 1], false, false, false],
   ['liu.se', undefined, false, false, false],
   ['login.libero.it', ['EFDuHT+cKspFIMwPpsLit5MBkADL4cFifJSluFLUu6k=', 1], false, false, false],
   ['mamba.ru', ['3Cyijp+TBuq8kMOT+yFakpK3GUdgBw3dH5M9x5gLbok=', 2], false, false, false],

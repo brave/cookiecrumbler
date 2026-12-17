@@ -166,7 +166,7 @@ const decodeArchiveBuffer = async (buf) => {
  * filesystem paths.
  */
 export class WprGoSession {
-  constructor ({ action, data } = {}) {
+  constructor ({ action, data, browserVersion } = {}) {
     if (action !== 'record' && action !== 'replay') {
       throw new WprGoError(`Unknown WprGo action: ${action}`)
     }
@@ -176,6 +176,7 @@ export class WprGoSession {
 
     this._action = action
     this._data = data
+    this._browserVersion = browserVersion
     this._archivePath = undefined
     this._archive = undefined
     this._tmpDirs = []
@@ -445,7 +446,7 @@ export class WprGoSession {
         console.log(`Parsing netlog from ${this._netlogPath}`)
         const { gz, stats } = await buildArchiveInWorker(this._netlogPath, {
           ...this._recordingContext.archiveOptions,
-          metadata: JSON.stringify({ originalUrl: this._url, recordedAt: this._recordedAt })
+          metadata: JSON.stringify({ originalUrl: this._url, recordedAt: this._recordedAt, browserVersion: this._browserVersion })
         })
         const archiveData = gz.toString('base64')
         console.log(`Built archive with ${stats.hosts} hosts (${stats.exchanges} exchanges, ${archiveData.length} bytes)`)

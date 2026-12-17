@@ -39,7 +39,7 @@ function proxyToLocation (location, proxyList) {
 
 const STREAM_HEARTBEAT_MS = 15000
 
-export const createApp = ({ browserBinaryPath }) => {
+export const createApp = ({ browserBinaryPath, browserVersion = 'unknown' }) => {
   // Calculate default max concurrency based on available memory
   const totalMemoryMB = os.totalmem() / (1024 * 1024)
   const DEFAULT_MAX_CONCURRENCY = Math.floor(totalMemoryMB / 512)
@@ -196,7 +196,7 @@ export const createApp = ({ browserBinaryPath }) => {
     validDisableFeatures: REQUEST_DISABLE_FEATURES_ALLOWLIST,
     validAdblockLists
   })
-  const buildCheckArgs = (body) => ({ ...body, executablePath: browserBinaryPath })
+  const buildCheckArgs = (body) => ({ ...body, executablePath: browserBinaryPath, browserVersion })
 
   const router = new Router()
 
@@ -210,8 +210,8 @@ export const createApp = ({ browserBinaryPath }) => {
   })
 
   router.get('/version', async (ctx) => {
-    ctx.body = version
-    ctx.response.type = 'text'
+    ctx.body = { version, browserVersion }
+    ctx.response.type = 'json'
   })
 
   router.get('/adblock_lists.json', async (ctx) => {

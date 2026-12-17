@@ -327,8 +327,8 @@ details pre {
         const versionSpan = document.getElementById('version');
 
         fetch('/version')
-          .then(response => response.text())
-          .then(version => versionSpan.innerText = version)
+          .then(response => response.json())
+          .then(data => versionSpan.innerText = `${data?.version} · ${data?.browserVersion}`)
           .catch(e => {
             console.log(e)
             versionSpan.innerText = '(ERR)'

@@ -209,7 +209,7 @@ describe('check API request boundary', () => {
   before(async () => {
     // These tests only exercise the validation boundary, so the browser
     // binary is never launched; any placeholder works
-    server = createApp({ browserBinaryPath: process.env.BRAVE_BINARY ?? 'unused-placeholder' }).listen(0, '127.0.0.1')
+    server = createApp({ browserBinaryPath: process.env.BRAVE_BINARY ?? 'unused-placeholder', browserVersion: 'test-browser-version' }).listen(0, '127.0.0.1')
     await once(server, 'listening')
     baseUrl = `http://127.0.0.1:${server.address().port}`
   })
@@ -304,5 +304,14 @@ describe('check API request boundary', () => {
     const body = await response.json()
     t.assert.deepStrictEqual(body.issues.map(issue => issue.path), ['wpr.data'])
     t.assert.match(body.error, /wpr\.data is required for replay action/)
+  })
+
+  it('serves the build and browser versions as JSON', async (t) => {
+    const response = await fetch(`${baseUrl}/version`)
+    t.assert.strictEqual(response.status, 200)
+    t.assert.deepStrictEqual(await response.json(), {
+      version: process.env.GIT_COMMIT ? process.env.GIT_COMMIT.slice(0, 6) : 'unknown',
+      browserVersion: 'test-browser-version'
+    })
   })
 })

@@ -201,7 +201,7 @@ export const checkPage = async (args) => {
       if (wpr.action === 'record' && !url) {
         throw new WprGoError('A URL is required when recording a WprGo archive')
       }
-      wprSession = new WprGoSession(wpr)
+      wprSession = new WprGoSession({ ...wpr, browserVersion: args.browserVersion })
       const prepared = await wprSession.prepare({ url })
       if (!url) {
         if (prepared.firstUrl === undefined) {

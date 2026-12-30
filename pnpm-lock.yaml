@@ -196,8 +196,8 @@ importers:
         specifier: ^6.0.0
         version: 6.1.0(koa@3.3.0)
       '@koa/router':
-        specifier: ^15.0.0
-        version: 15.7.1(koa@3.3.0)
+        specifier: ^16.0.0
+        version: 16.0.0(koa@3.3.0)
       '@sentry/node':
         specifier: ^11.0.0
         version: 11.23.0
@@ -532,9 +532,9 @@ packages:
     peerDependencies:
       koa: '>=2'
 
-  '@koa/router@15.7.1':
-    resolution: {integrity: sha512-dAMN3Sp/YBSSpaJ/Mgb2emPs4nPWnrKyfv+Zy22AQGBDC53gClhBwiyXdaC/ZPccMs7JWnzgIl1ungYyzyoScg==}
-    engines: {node: '>= 20'}
+  '@koa/router@16.0.0':
+    resolution: {integrity: sha512-IGdtvtgC7+uug+74o2DrPXLd25IQxAB0qeQCTox3RFYMlEAmcADLQNmZIusCMfvFLdoGxtcEHUwFF+jHCvZ9tg==}
+    engines: {node: '>= 22'}
     peerDependencies:
       koa: ^2.0.0 || ^3.0.0
 
@@ -2370,7 +2370,7 @@ snapshots:
       lodash.merge: 4.6.2
       type-is: 2.1.0
 
-  '@koa/router@15.7.1(koa@3.3.0)':
+  '@koa/router@16.0.0(koa@3.3.0)':
     dependencies:
       debug: 4.4.3
       http-errors: 2.0.1

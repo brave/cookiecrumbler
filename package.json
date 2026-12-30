@@ -27,7 +27,7 @@
     "@sentry/node": "^11.0.0",
     "async-mutex": "^0.5.0",
     "error-stack-parser": "^2.1.4",
-    "koa": "^3.0.1",
+    "koa": "^3.3.1",
     "koa-compress": "^5.1.1",
     "netlog2wpr": "git+https://github.com/brave/netlog2wpr.git#main",
     "openai": "^6.0.0",

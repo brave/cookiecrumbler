@@ -45,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@reporters/github": "2.1.4",
+    "@reporters/github": "2.1.5",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "neostandard": "0.14.2",

@@ -269,8 +269,8 @@ importers:
         specifier: 0.14.2
         version: 0.14.2(eslint@10.16.0)(typescript@6.0.3)
       node:
-        specifier: runtime:24.24.0
-        version: runtime:24.24.0
+        specifier: runtime:26.15.1
+        version: runtime:26.15.1
       tree-walker-shadow-dom:
         specifier: 1.0.0
         version: 1.0.0
@@ -535,6 +535,7 @@ packages:
   '@koa/router@15.7.1':
     resolution: {integrity: sha512-dAMN3Sp/YBSSpaJ/Mgb2emPs4nPWnrKyfv+Zy22AQGBDC53gClhBwiyXdaC/ZPccMs7JWnzgIl1ungYyzyoScg==}
     engines: {node: '>= 20'}
+    deprecated: 'Security: before 15.7.2, middleware added with router.use() (such as an auth check) can be skipped by a router prefix, a route path, or the case or percent-encoding of a request, and a nested router ignores its host option. Upgrade to 15.7.2 or later: https://github.com/koajs/router/security/advisories'
     peerDependencies:
       koa: ^2.0.0 || ^3.0.0
 
@@ -1565,7 +1566,7 @@ packages:
     version: 0.1.0
     engines: {node: '>=24'}
 
-  node@runtime:24.24.0:
+  node@runtime:26.15.1:
     resolution:
       type: variations
       variants:
@@ -1573,9 +1574,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-xs4Z4eNk3XPpqEjH85kmG522+MCECkvb81BQ1uw7v7o=
+            integrity: sha256-7y03F482gtceMo/hva/NWWNMuqaGdd7Ltcm2Eo4CT/M=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-aix-ppc64.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-aix-ppc64.tar.gz
           targets:
             - cpu: ppc64
               os: aix
@@ -1583,9 +1584,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-pynge3oEeA6vZXVEqwptbCWmSgb4NcvEyvUNn+QSbhQ=
+            integrity: sha256-YXNrZRmtzDFCq6Wnz/4HY811D5a1iifqTJXxCdn+ZRU=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz
           targets:
             - cpu: arm64
               os: darwin
@@ -1593,9 +1594,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-WE6Op6KK5hvXTVUMI4gwJrb+v3wN7zVYig/2ISiHUnI=
+            integrity: sha256-4Duu2evfdNmJh7/xM5hNNUZFis5Rf+ZmnG6ZX/DGGjI=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-darwin-x64.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-darwin-x64.tar.gz
           targets:
             - cpu: x64
               os: darwin
@@ -1603,9 +1604,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-tvZoHjVg5NYf+81mhuJWQGJCdvS2soAVZHu+7g+5pag=
+            integrity: sha256-RFy+IPjdEG2r1HDIG8sPd1hoTayB3Cto3/y4r23pJ7U=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-arm64.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64.tar.gz
           targets:
             - cpu: arm64
               os: linux
@@ -1613,9 +1614,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-pS83c+U1QqLw8ik03MJiuTu3gAfOYNOBGIko3qT11a0=
+            integrity: sha256-LmljgyEDTlkxOzpfi57rm57vlkGCXMUNVqUWrg4pcEY=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-ppc64le.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-ppc64le.tar.gz
           targets:
             - cpu: ppc64le
               os: linux
@@ -1623,9 +1624,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-DNJW+vCTknIdPKIn+J3wo3PzQwXaUdviZhfeyesv2Y8=
+            integrity: sha256-bvfBCnX4yg2YNjnAiLaSqmohsZYNbcy6O4A0C4j8U7M=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-s390x.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-s390x.tar.gz
           targets:
             - cpu: s390x
               os: linux
@@ -1633,9 +1634,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-0ZJdbmMaIYK0mCsP1pTk6KWu3uPa4myC1fR7E6zGFrY=
+            integrity: sha256-xz07ySrehxtdeh8yXet+pBFQOztwlLcYM/dWKlt78N0=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-musl.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz
           targets:
             - cpu: x64
               os: linux
@@ -1644,9 +1645,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-3eEKOp3Es6lC7NCu8yLdntOthp7r55iM+6gQHv1uqTc=
+            integrity: sha256-GGa05aARbgBs3/1AwymAQpdgYTQG3xj6XokA79CmYs0=
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64.tar.gz
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64.tar.gz
           targets:
             - cpu: x64
               os: linux
@@ -1654,10 +1655,10 @@ packages:
             archive: zip
             bin:
               node: node.exe
-            integrity: sha256-4YK9ECamgRxe8i2DgNzAu7eABvdS7pEfgw+bQY4Noi8=
-            prefix: node-v24.24.0-win-arm64
+            integrity: sha256-QTGcwe0J/y7HhfzCM0OGfQPpR5xevtNUan+lD7Igcpo=
+            prefix: node-v26.15.1-win-arm64
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-win-arm64.zip
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-win-arm64.zip
           targets:
             - cpu: arm64
               os: win32
@@ -1665,10 +1666,10 @@ packages:
             archive: zip
             bin:
               node: node.exe
-            integrity: sha256-l83g5vK/xEQizbN+pQfKBvJXuL1whS7lMtRGhORlYfw=
-            prefix: node-v24.24.0-win-x64
+            integrity: sha256-0lR/EdX5udInxzrjLOfEfqms/fH+d0ISaJCcXgw33h4=
+            prefix: node-v26.15.1-win-x64
             type: binary
-            url: https://nodejs.org/download/release/v24.24.0/node-v24.24.0-win-x64.zip
+            url: https://nodejs.org/download/release/v26.15.1/node-v26.15.1-win-x64.zip
           targets:
             - cpu: x64
               os: win32
@@ -1676,9 +1677,9 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-lc2tM90rN0clDUb/DgQ8CL5GUJlpCn1c6C0HdmKTEEk=
+            integrity: sha256-J9QPfVuT7+3Xr1b8AO4eRkb/CjP2WT1ifBw7Hqa/0o8=
             type: binary
-            url: https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-arm64-musl.tar.gz
+            url: https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz
           targets:
             - cpu: arm64
               os: linux
@@ -1687,14 +1688,14 @@ packages:
             archive: tarball
             bin:
               node: bin/node
-            integrity: sha256-iEk6CfbC5cHZYGuWqJIMCWRc75EckMOgnvN8lhPT0/A=
+            integrity: sha256-7+5PBk3KdEWxAod5SICGWBR3R9uUCo+gt4bGTFQ+N6Q=
             type: binary
-            url: https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-musl.tar.gz
+            url: https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz
           targets:
             - cpu: x64
               os: linux
               libc: musl
-    version: 24.24.0
+    version: 26.15.1
     hasBin: true
 
   object-inspect@1.14.0:
@@ -3431,7 +3432,7 @@ snapshots:
 
   netlog2wpr@https://codeload.github.com/brave/netlog2wpr/tar.gz/6f338634a77813d5659a1cf39bd8e021d8aa6c22: {}
 
-  node@runtime:24.24.0: {}
+  node@runtime:26.15.1: {}
 
   object-inspect@1.14.0: {}
 

@@ -1,6 +1,6 @@
 # WprGo (WebPageReplay) builder stage
 # Pinned to a commit on the "cookiecrumbler" branch; bump this to invalidate the cache.
-FROM golang:1.27@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS wpr-builder
+FROM golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS wpr-builder
 
 # https://github.com/brave-experiments/webpagereplay (cookiecrumbler branch)
 ARG WPR_GO_COMMIT=e1c683f26a53fa7923e9987d0d35fcbe081b65c3
